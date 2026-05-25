@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schrödinger's Puzzle Box</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* --- CSS STYLING --- */
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #1a1a1a;
+            color: #f4f4f4;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: #2a2a2a;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 90%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin: 0 0 5px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: white; 
+        }
+
+        #subtitle {
+            font-size: 1.1em;
+            color: #aaa;
+            margin: 0 0 20px 0;
+            font-style: italic;
+        }
+
+        #cat-image {
+            width: 100%;
+            height: auto; 
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            background-color: #444; 
+            min-height: 250px;
+            object-fit: cover;
+        }
+
+        .btn {
+            background-color: #4CAF50; 
+            color: white;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        .btn:hover { background-color: #45a049; }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { background-color: #888; cursor: not-allowed; }
+
+        /* --- POPUP & SCOREBOARD STYLING --- */
+        .modal {
+            display: none; 
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #2a2a2a;
+            padding: 30px;
+            border-radius: 10px;
+            width: 85%;
+            max-width: 350px;
+        }
+
+        input[type="text"] {
+            width: 90%;
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 5px;
+            border: 1px solid #555;
+            background-color: #333;
+            color: white;
+            font-size: 1em;
+        }
+
+        #scoreboard { display: none; margin-top: 30px; width: 90%; max-width: 400px; text-align: left;}
+        
+        .score-entry {
+            background-color: #333;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95em;
+        }
+        .score-name { font-weight: bold; }
+        .score-date { color: #aaa; font-size: 0.8em; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="main-view">
+        <h1 id="status-header">Observing...</h1>
+        <p id="subtitle">The wave function is collapsing.</p>
+        <img id="cat-image" src="" alt="The cat's fate">
+        <p>Congratulations for solving Schrödinger's puzzle box!</p>
+        <button class="btn" id="register-btn">Click here to register your success!</button>
+    </div>
+
+    <div class="container" id="scoreboard">
+        <h2>Quantum Observers</h2>
+        <p id="subtitle">A list of those who collapsed the wave function.</p>
+        <div id="score-list">Loading timeline...</div>
+    </div>
+
+    <div id="signature-modal" class="modal">
+        <div class="modal-content">
+            <h2>Cement your place in spacetime.</h2>
+            <p>Enter your name below:</p>
+            <input type="text" id="solver-name" placeholder="Your Name..." maxlength="30">
+            <button class="btn" id="submit-btn" style="background-color: #2196F3;">Submit to Ledger</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CONNECT TO YOUR DATABASE ---
+        const supabaseUrl = 'https://lbvgmknukwyufmvpsupm.supabase.co'; 
+        const supabaseKey = 'sb_publishable_U9ZtxMcVXitV2oe6_Q6NbQ_wE3RVO4b';
+        
+        const db = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        // --- 2. THE OPTIONS (WITH YOUR LOCAL IMAGES) ---
+        const states = [
+            {
+                header: "ALIVE!",
+                subtitle: "Meow. The isotope did not decay.",
+                color: "#4CAF50",
+                image: "alive.png" // Your local happy image
+            },
+            {
+                header: "DEAD!",
+                subtitle: "Oops. The isotope decayed. RIP.",
+                color: "#f44336",
+                image: "dead.png" // Your local sad image
+            }
+        ];
+
+        window.onload = function() {
+            const outcome = states[Math.floor(Math.random() * states.length)];
+            const headerElement = document.getElementById("status-header");
+            headerElement.innerText = outcome.header;
+            headerElement.style.color = outcome.color; 
+            document.getElementById("subtitle").innerText = outcome.subtitle;
+            document.getElementById("cat-image").src = outcome.image;
+        };
+
+        const modal = document.getElementById("signature-modal");
+        const registerBtn = document.getElementById("register-btn");
+        const submitBtn = document.getElementById("submit-btn");
+        const solverNameInput = document.getElementById("solver-name");
+
+        registerBtn.onclick = () => { modal.style.display = "flex"; solverNameInput.focus(); }
+        window.onclick = (event) => { if (event.target == modal) modal.style.display = "none"; }
+
+        // --- 3. FETCH DATA FUNCTION ---
+        async function fetchScoreboard() {
+            const { data, error } = await db
+                .from('scoreboard')
+                .select('*')
+                .order('created_at', { ascending: false }); 
+
+            const scoreList = document.getElementById("score-list");
+            
+            if (error) {
+                scoreList.innerHTML = "<p style='color: red;'>Quantum error: Could not load data.</p>";
+                console.error(error);
+                return;
+            }
+
+            scoreList.innerHTML = ""; 
+            
+            data.forEach(entry => {
+                const dateObj = new Date(entry.created_at);
+                const dateString = dateObj.toLocaleDateString(undefined, {
+                    year: 'numeric', month: 'short', day: 'numeric'
+                });
+
+                scoreList.innerHTML += `
+                    <div class="score-entry">
+                        <span class="score-name">${entry.name}</span>
+                        <span class="score-date">${dateString}</span>
+                    </div>
+                `;
+            });
+        }
+
+        // --- 4. SUBMIT DATA FUNCTION ---
+        submitBtn.onclick = async function() {
+            const name = solverNameInput.value;
+            
+            if (name.trim().length < 2) {
+                alert("Please enter at least two characters!");
+                solverNameInput.focus();
+                return;
+            }
+
+            submitBtn.innerText = "Transmitting to Database...";
+            submitBtn.disabled = true;
+
+            const { error } = await db
+                .from('scoreboard')
+                .insert([ { name: name } ]);
+
+            if (error) {
+                alert("Error saving name: " + error.message);
+                submitBtn.innerText = "Submit to Ledger";
+                submitBtn.disabled = false;
+                return;
+            }
+
+            await fetchScoreboard();
+            
+            modal.style.display = "none";
+            document.getElementById("main-view").style.display = "none";
+            document.getElementById("scoreboard").style.display = "block";
+        }
+    </script>
+</body>
+</html>
